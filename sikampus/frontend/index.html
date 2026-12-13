@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SIKAMPUS</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --main: #2f5bea;
+        --second: #14213d;
+        --accent: #f2a541;
+        --bg: #f5f7fb;
+        --card: #fff;
+        --line: #e2e6ef;
+        --ok: #1e8e5a;
+        --bad: #c93b3b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.5 Inter,
+          sans-serif;
+        background: var(--bg);
+        color: var(--second);
+      }
+      h1,
+      h2,
+      h3,
+      .brand {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        margin: 0;
+      }
+      nav {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        padding: 14px 24px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+      }
+      nav a {
+        color: #5b6478;
+        text-decoration: none;
+      }
+      nav a.on {
+        color: var(--second);
+        font-weight: 500;
+      }
+      .brand {
+        color: var(--main);
+        font-size: 18px;
+      }
+      .sp {
+        flex: 1;
+      }
+      main {
+        max-width: 1000px;
+        margin: 24px auto;
+        padding: 0 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 14px;
+      }
+      .btn {
+        border: 1px solid var(--main);
+        background: #fff;
+        color: var(--main);
+        padding: 6px 14px;
+        border-radius: 6px;
+        cursor: pointer;
+        font: inherit;
+      }
+      .btn.p {
+        background: var(--main);
+        color: #fff;
+      }
+      .btn.d {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        font: inherit;
+        background: #fff;
+      }
+      input:focus,
+      select:focus,
+      .btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      label {
+        display: block;
+        margin: 10px 0 4px;
+        font-weight: 500;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        margin: 14px 0;
+        align-items: center;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        background: #eef1f8;
+      }
+      .tag {
+        padding: 2px 10px;
+        border-radius: 99px;
+        font-size: 13px;
+        background: #eef1f8;
+      }
+      .approved {
+        color: var(--ok);
+      }
+      .rejected {
+        color: var(--bad);
+      }
+      .pending {
+        color: #9a6a12;
+      }
+      .msg {
+        min-height: 22px;
+        color: var(--bad);
+        margin: 8px 0;
+      }
+      .auth {
+        max-width: 380px;
+        margin: 60px auto;
+      }
+      .muted {
+        color: #5b6478;
+      }
+    </style>
+  </head>
+  <body>
+    <nav id="nav"></nav>
+    <main id="app"></main>
+    <script>
+      const API = "%VITE_API_URL%"; // komunikasi frontend-backend lewat HTTP
+      let S = JSON.parse(localStorage.getItem("sess") || "null");
+      const $ = (s) => document.querySelector(s),
+        esc = (t) =>
+          String(t ?? "").replace(
+            /[&<>"]/g,
+            (c) =>
+              ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+          );
+      async function api(path, method = "GET", body) {
+        const r = await fetch(API + path, {
+          method,
+          headers: {
+            "Content-Type": "application/json",
+            ...(S ? { Authorization: "Bearer " + S.token } : {}),
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Terjadi kesalahan");
+        return d;
+      }
+      const staff = () => S && S.user.role !== "student";
+      const header = (t, btn = "") =>
+        `<div class="row"><h2 style="flex:1">${t}</h2>${btn}</div>`;
+      const act =
+        (fn) =>
+        async (...a) => {
+          try {
+            await fn(...a);
+          } catch (e) {
+            alert(e.message);
+          }
+          route();
+        };
+
+      const views = {
+        async login() {
+          return `<div class="card auth"><h2>Masuk ke akun</h2><label>Email</label><input id="e" placeholder="admin@kampus.ac.id"><label>Kata sandi</label><input id="p" type="password"><div class="msg" id="m"></div><button class="btn p" style="width:100%" onclick="doLogin()">Masuk</button><p class="muted">Belum punya akun? <a href="#/register">Daftar</a></p></div>`;
+        },
+        async register() {
+          return `<div class="card auth"><h2>Buat akun</h2>${[
+            "name:Nama lengkap",
+            "nim:NIM",
+            "email:Email",
+            "password:Kata sandi",
+            "confirm:Ulangi kata sandi",
+          ]
+            .map((f) => {
+              const [k, l] = f.split(":");
+              return `<label>${l}</label><input id="r_${k}" ${k.match(/pass|conf/) ? 'type="password"' : ""}>`;
+            })
+            .join(
+              "",
+            )}<div class="msg" id="m"></div><button class="btn p" style="width:100%" onclick="doRegister()">Daftar</button><p class="muted">Sudah punya akun? <a href="#/login">Masuk</a></p></div>`;
+        },
+        async dashboard() {
+          const d = await api("/me/dashboard"),
+            s = d.stats;
+          return `${header("Selamat datang, " + esc(d.user.name))}<div class="grid">${[
+            ["Kegiatan", s.events],
+            ["Organisasi", s.organizations],
+            ["Mahasiswa", s.students],
+            ["Pendaftaran", s.registrations],
+          ]
+            .map(
+              ([l, n]) =>
+                `<div class="card"><h2>${n}</h2><span class="muted">${l}</span></div>`,
+            )
+            .join("")}</div>
+    <h3 style="margin:24px 0 8px">Aktivitas terbaru</h3><div class="card"><table><tr><th>Waktu</th><th>Aktivitas</th></tr>${d.activities.map((a) => `<tr><td>${a.time}</td><td>${esc(a.activity)}</td></tr>`).join("") || '<tr><td colspan=2 class="muted">Belum ada aktivitas.</td></tr>'}</table></div>`;
+        },
+        async events() {
+          const [orgs, ev] = [
+            await api("/organizations"),
+            await api(
+              `/events?q=${encodeURIComponent(window.q || "")}&org=${window.org || ""}`,
+            ),
+          ];
+          return `${header("Daftar Kegiatan", staff() ? '<button class="btn p" onclick="addEvent()">+ Tambah Kegiatan</button>' : "")}
+    <div class="row"><input id="q" placeholder="Cari kegiatan..." value="${esc(window.q || "")}"><select id="org" style="max-width:200px"><option value="">Semua organisasi</option>${orgs.map((o) => `<option value="${o.id}" ${window.org == o.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select><button class="btn p" onclick="q=$('#q').value;org=$('#org').value;route()">Cari</button></div>
+    <div class="grid">${ev.map((e) => `<div class="card"><h3>${esc(e.title)}</h3><div class="muted">${esc(e.organization)} · ${e.date} · ${esc(e.location)}</div><p>Sisa kuota: <b>${e.remaining}/${e.quota}</b></p><a class="btn" href="#/event/${e.id}">Detail</a> <button class="btn p" onclick="join(${e.id})">Daftar</button></div>`).join("") || '<p class="muted">Kegiatan tidak ditemukan. Coba kata kunci lain.</p>'}</div>`;
+        },
+        async event(id) {
+          const [e, p] = [
+            await api("/events/" + id),
+            await api(`/events/${id}/participants`),
+          ];
+          return `<a href="#/events">&lt; Kembali ke daftar kegiatan</a>${header(esc(e.title) + ` <small class="muted">(${esc(e.organization)})</small>`, staff() ? `<button class="btn d" onclick="delItem('events',${id})">Hapus</button>` : "")}
+    <div class="card"><p>Tanggal: ${e.date} · Lokasi: ${esc(e.location)} · Sisa kuota: ${e.remaining}</p><p>${esc(e.description)}</p></div><h3 style="margin:20px 0 8px">Daftar Peserta</h3>${regTable(p)}`;
+        },
+        async students() {
+          const s = await api("/students");
+          return `${header("Data Mahasiswa", staff() ? '<button class="btn p" onclick="addStudent()">+ Tambah Mahasiswa</button>' : "")}<div class="card"><table><tr><th>Nama</th><th>NIM</th><th>Email</th><th>Jurusan</th><th>Aksi</th></tr>${s.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.nim)}</td><td>${esc(x.email)}</td><td>${esc(x.major)}</td><td>${staff() ? `<button class="btn" onclick="editStudent(${x.id},'${esc(x.name)}')">Edit</button> <button class="btn d" onclick="delItem('students',${x.id})">Hapus</button>` : ""}</td></tr>`).join("")}</table></div>`;
+        },
+        async registrations() {
+          return header("Pendaftaran") + regTable(await api("/registrations"));
+        },
+      };
+      function regTable(rows) {
+        return `<div class="card"><table><tr><th>Mahasiswa</th><th>NIM</th><th>Kegiatan</th><th>Status</th><th>Aksi</th></tr>${rows.map((r) => `<tr><td>${esc(r.student)}</td><td>${esc(r.nim)}</td><td>${esc(r.event)}</td><td><span class="tag ${r.status}">${r.status}</span></td><td>${staff() ? `<button class="btn" onclick="setStatus(${r.id},'approved')">Approve</button> <button class="btn d" onclick="setStatus(${r.id},'rejected')">Reject</button> ` : ""}<button class="btn d" onclick="cancel(${r.id})">Batalkan</button></td></tr>`).join("") || '<tr><td colspan=5 class="muted">Belum ada pendaftar.</td></tr>'}</table></div>`;
+      }
+      const doLogin = async () => {
+        try {
+          S = await api("/auth/login", "POST", {
+            email: $("#e").value,
+            password: $("#p").value,
+          });
+          localStorage.setItem("sess", JSON.stringify(S));
+          location.hash = "#/dashboard";
+        } catch (e) {
+          $("#m").textContent = e.message;
+        }
+      };
+      const doRegister = async () => {
+        const b = {};
+        ["name", "nim", "email", "password", "confirm"].forEach(
+          (k) => (b[k] = $("#r_" + k).value),
+        );
+        try {
+          await api("/auth/register", "POST", b);
+          location.hash = "#/login";
+        } catch (e) {
+          $("#m").textContent = e.message;
+        }
+      };
+      const logout = () => {
+        S = null;
+        localStorage.removeItem("sess");
+        location.hash = "#/login";
+      };
+      const join = act(async (id) => {
+        const sid = staff() ? +prompt("ID mahasiswa:") : null;
+        await api("/registrations", "POST", { event_id: id, student_id: sid });
+        alert("Pendaftaran dikirim, menunggu persetujuan.");
+      });
+      const setStatus = act((id, status) =>
+        api("/registrations/" + id, "PATCH", { status }),
+      );
+      const cancel = act((id) => api("/registrations/" + id, "DELETE"));
+      const delItem = act(async (c, id) => {
+        if (confirm("Hapus data ini?")) {
+          await api(`/${c}/${id}`, "DELETE");
+          if (c === "events") location.hash = "#/events";
+        }
+      });
+      const addEvent = act(async () => {
+        await api("/events", "POST", {
+          title: prompt("Judul:"),
+          date: prompt("Tanggal (YYYY-MM-DD):"),
+          location: prompt("Lokasi:"),
+          quota: +prompt("Kuota:"),
+          description: "",
+          organization_id: +prompt("ID organisasi (1-3):", 1),
+        });
+      });
+      const addStudent = act(async () => {
+        await api("/students", "POST", {
+          name: prompt("Nama:"),
+          nim: prompt("NIM:"),
+          email: prompt("Email:"),
+          major: prompt("Jurusan:"),
+        });
+      });
+      const editStudent = act(async (id, old) => {
+        await api("/students/" + id, "PUT", {
+          name: prompt("Nama baru:", old),
+        });
+      });
+
+      async function route() {
+        const [, page = "login", arg] = (location.hash || "#/login").split("/");
+        if (!S && !["login", "register"].includes(page))
+          return (location.hash = "#/login");
+        $("#nav").innerHTML =
+          `<span class="brand">SIKAMPUS</span>` +
+          (S
+            ? [
+                "dashboard",
+                "events:Kegiatan",
+                "students:Mahasiswa",
+                "registrations:Pendaftaran",
+              ]
+                .map((x) => {
+                  const [k, l] = x.split(":");
+                  return `<a href="#/${k}" class="${page == k || (page == "event" && k == "events") ? "on" : ""}">${l || "Dashboard"}</a>`;
+                })
+                .join("") +
+              `<span class="sp"></span><span class="muted">${esc(S.user.name)}</span><button class="btn" onclick="logout()">Keluar</button>`
+            : "");
+        try {
+          $("#app").innerHTML = await views[page](arg);
+        } catch (e) {
+          $("#app").innerHTML =
+            `<div class="card"><b>Gagal memuat data.</b> ${esc(e.message)}<br>Pastikan backend berjalan di ${API}.</div>`;
+        }
+      }
+      addEventListener("hashchange", route);
+      route();
+    </script>
+  </body>
+</html>
